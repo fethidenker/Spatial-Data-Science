@@ -1,0 +1,1576 @@
+```{r}
+library(sf)
+library(here)
+
+file_path <- here("/Users/Fethi/Documents/ECON494/Proje/ECON_Project/ECON_Project/USA_Canada_2020_2024_May03.csv")
+
+
+data <- read.csv(file_path)
+```
+
+```{r}
+library(dplyr)
+
+data$event_date <- as.Date(data$event_date, format = "%Y-%m-%d")
+
+start_date <- as.Date("2020-05-24")
+end_date <- as.Date("2020-08-22")
+
+
+filtered_data <- data %>%
+  filter(event_date >= start_date & event_date <= end_date)
+filtered_data <- filtered_data %>%
+  filter(admin1!="Alaska" & admin1!="Hawaii")
+
+spatial_data <- st_as_sf(filtered_data, coords = c("longitude", "latitude"), crs = 4326)
+```
+
+## **Political Violence, Demonstrations, & Strategic Developments in the US**
+
+```{r}
+library(ggplot2)
+
+
+number_data <- spatial_data %>% 
+  group_by(location, event_type) %>% 
+  summarise(number_of_events = n(), .groups = 'drop')
+
+```
+
+```{r}
+library(maps)
+
+usa_map <- map_data("state")
+
+
+```
+
+```{r}
+state_centroids <- usa_map %>% 
+  group_by(region) %>% 
+  summarise(long = mean(long), lat = mean(lat), .groups = 'drop')
+
+# Plotting with state names
+plot <- ggplot() +
+  geom_polygon(data = usa_map, aes(x = long, y = lat, group = group), fill = "gray", color = "black") +
+  geom_path(data = usa_map, aes(x = long, y = lat, group = group), color = "black", size = 0.3) +  # Adds state borders
+  geom_sf(data = number_data, aes(size = number_of_events, color = event_type), alpha = 0.8, show.legend = "point") +
+  geom_text(data = state_centroids, aes(x = long, y = lat, label = region), check_overlap = TRUE, size = 3) +
+  scale_size(range = c(1, 8)) +
+  scale_color_manual(values = c("red3", "steelblue4", "coral", "lightblue", "gray")) +
+  theme_minimal() +
+  labs(title = "Political Violence, Demonstrations, & Strategic Developments in the US",
+       subtitle = "24 May - 22 August 2020",
+       color = "Event Type",
+       size = "Number of Events") +
+  theme(legend.position = "right")
+
+print(plot)
+
+# Save the plot with specified dimensions
+ggsave("US_Events_Map_with_State_Names.png", plot = plot, width = 16, height = 12, units = "in", dpi = 300)
+```
+
+## **Demonstrations Associated with Black Lives Matter (BLM) by Demonstration Type**
+
+```{r}
+blm_data <- filtered_data %>%
+  filter(assoc_actor_1=="BLM: Black Lives Matter")
+blm_data <- blm_data %>%
+  filter(disorder_type=="Demonstrations")
+
+
+blm_spatial_data <- st_as_sf(blm_data, coords = c("longitude", "latitude"), crs = 4326)
+
+blm_number_data <- blm_spatial_data %>% 
+  group_by(location, event_type) %>% 
+  summarise(number_of_events = n(), .groups = 'drop')
+```
+
+```{r}
+plot <- ggplot() +
+  geom_polygon(data = usa_map, aes(x = long, y = lat, group = group), fill = "gray", color = "black") +
+  geom_path(data = usa_map, aes(x = long, y = lat, group = group), color = "black", size = 0.3) +  # Adds state borders
+  geom_sf(data = blm_number_data, aes(size = number_of_events, color = event_type), alpha = 0.8, show.legend = "point") +
+  geom_text(data = state_centroids, aes(x = long, y = lat, label = region), check_overlap = TRUE, size = 3) +
+  scale_size(range = c(1, 8)) +
+  scale_color_manual(values = c("steelblue4", "coral")) +
+  theme_minimal() +
+  labs(title = "Demonstrations Associated with Black Lives Matter (BLM) by Demonstration Type",
+       subtitle = "24 May - 22 August 2020",
+       color = "Event Type",
+       size = "Number of Events") +
+  theme(legend.position = "right")
+
+print(plot)
+
+# Save the plot with specified dimensions
+ggsave("BLM_Events_Map_with_State_Names.png", plot = plot, width = 16, height = 12, units = "in", dpi = 300)
+```
+
+```{r}
+start_date <- as.Date("2020-05-24")
+end_date <- as.Date("2020-08-22")
+
+
+alaska_data <- data %>%
+  filter(event_date >= start_date & event_date <= end_date)
+alaska_data <- alaska_data %>%
+  filter(admin1=="Alaska")
+
+alaska_spatial_data <- st_as_sf(alaska_data, coords = c("longitude", "latitude"), crs = 4326)
+
+alaska_number_data <- alaska_spatial_data %>% 
+  group_by(location, event_type) %>% 
+  summarise(number_of_events = n(), .groups = 'drop')
+```
+
+### Alaska
+
+```{r}
+alaska_map <- map_data("usa", regions = "Alaska")
+
+plot <- ggplot() +
+  geom_polygon(data = alaska_map, aes(x = long, y = lat, group = group), fill = "gray", color = "black") +
+  geom_path(data = alaska_map, aes(x = long, y = lat, group = group), color = "black", size = 0.3) +  
+  geom_sf(data = alaska_number_data, aes(size = number_of_events, color = event_type), alpha = 0.8, show.legend = "point") +
+  geom_text(data = state_centroids, aes(x = long, y = lat, label = region), check_overlap = TRUE, size = 3) +
+  scale_size(range = c(1, 8)) +
+  scale_color_manual(values = c("red3", "steelblue4", "coral", "lightblue", "gray")) +
+  theme_minimal() +
+  labs(title = "Political Violence, Demonstrations, & Strategic Developments in Alaska",
+       subtitle = "24 May - 22 August 2020",
+       color = "Event Type",
+       size = "Number of Events") +
+  theme(legend.position = "right")
+
+print(plot)
+```
+```{r}
+
+# Load required libraries
+library(ggplot2)
+library(sf)
+library(dplyr)
+
+# Read the data
+data <- read.csv("coronavirus_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+filtered_data <- data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Filter data for Peaceful protest and Violent demonstration events
+filtered_data <- subset(filtered_data, disorder_type %in% c("Political violence", "Demonstrations"))
+
+# Create spatial data
+spatial_data <- st_as_sf(filtered_data, coords = c("longitude", "latitude"), crs = 4326)
+
+# Summarize the number of events by location and event type
+number_data <- spatial_data %>%
+  group_by(location, disorder_type) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# World map data
+world_map <- map_data("world")
+
+```
+
+
+
+
+```{r}
+
+plot <- ggplot() +
+  geom_polygon(data = world_map, aes(x = long, y = lat, group = group), fill = "lightgray", color = "black") +
+  geom_sf(data = number_data %>% filter(disorder_type == "Demonstrations"), aes(size = number_of_events, color = disorder_type), alpha = 0.8, show.legend = "point") +
+  geom_sf(data = number_data %>% filter(disorder_type == "Political violence"), aes(size = number_of_events, color = disorder_type), alpha = 0.8, show.legend = "point") +
+  scale_size(range = c(1, 8)) +
+  scale_color_manual(values = c("steelblue4", "coral"), name = "Event Type") +  # Adjust colors and legend title as needed
+  theme_minimal() +
+  labs(title = "Global Demonstrations Related to the COVID-19 Pandemic",
+       subtitle = "24 May - 22 August 2020",
+       size = "Number of Events") +
+  theme(legend.position = "right")
+
+print(plot)
+
+# Save the plot
+ggsave("Global_Demonstrations_Map_May_August_2020.png", plot = plot, width = 12, height = 8, units = "in", dpi = 300)
+
+
+```
+
+
+
+
+```{r}
+library(ggplot2)
+library(sf)
+library(dplyr)
+library(stringr)
+library(maps)
+library(rnaturalearth)
+library(rnaturalearthdata)
+library(grid)  # For creating insets
+
+# Read the data
+data <- read.csv("coronavirus_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+filtered_data <- data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Filter data where event_id_cnty starts with "USA"
+filtered_data <- filtered_data %>%
+  filter(str_starts(event_id_cnty, "USA"))
+
+# Classify issues based on assoc_actor_1 with additional keywords
+filtered_data <- filtered_data %>%
+  mutate(issue = case_when(
+    str_detect(assoc_actor_1, "Eviction|Rent|Rents|rent") ~ "Eviction moratorium",
+    str_detect(assoc_actor_1, "Health Worker") ~ "Health Workers",
+    str_detect(assoc_actor_1, "Teacher|Student") ~ "Reopening of Schools",
+    TRUE ~ "Other"
+  ))
+
+# Aggregate events by state
+state_event_counts <- filtered_data %>%
+  group_by(admin1) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# USA state map data
+usa_map <- map_data("state")
+
+# Merge state event counts with state map data
+state_event_counts <- state_event_counts %>%
+  mutate(region = tolower(admin1))
+
+usa_map <- usa_map %>%
+  left_join(state_event_counts, by = "region")
+
+# Create spatial data
+spatial_data <- st_as_sf(filtered_data, coords = c("longitude", "latitude"), crs = 4326)
+
+# Summarize the number of events by location and issue
+number_data <- spatial_data %>%
+  group_by(location, issue) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# World map data for context
+world_map <- ne_countries(scale = "medium", returnclass = "sf")
+
+# Plot the main map
+final_plot <- ggplot() +
+  geom_sf(data = world_map, fill = "lightgray", color = "black") +
+  geom_polygon(data = usa_map, aes(x = long, y = lat, group = group, fill = number_of_events), color = "black") +
+  geom_sf(data = number_data, aes(size = number_of_events, color = issue), alpha = 0.8, show.legend = "point") +
+  scale_size(range = c(1, 8)) +
+  scale_color_manual(values = c("Eviction moratorium" = "blue", "Health Workers" = "lightblue", "Reopening of Schools" = "coral", "Other" = "steelblue4")) +
+  scale_fill_gradient(name = "Number of Events", low = "white", high = "red") +
+  coord_sf(xlim = c(-130, -60), ylim = c(20, 60)) +  # Adjust the coordinates to focus on the USA and nearby countries
+  theme_minimal() +
+  labs(title = "USA Demonstrations Related to the COVID-19 Pandemic",
+       subtitle = "24 May - 22 August 2020",
+       color = "Issue",
+       size = "Number of Events") +
+  theme(legend.position = "right")
+
+print(final_plot)
+
+# Save the plot
+ggsave("USA_Demonstrations_Map_May_August_2020_with_Heatmap.png", plot = final_plot, width = 12, height = 8, units = "in", dpi = 300)
+
+```
+
+```{r}
+library(ggplot2)
+library(sf)
+library(dplyr)
+library(stringr)
+library(maps)
+library(rnaturalearth)
+library(rnaturalearthdata)
+
+# Read the data USA_Canada_2020_2024_May03.csv  coronavirus_May03.csv
+data <- read.csv("USA_Canada_2020_2024_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+filtered_data <- data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Filter data where event_id_cnty starts with "USA"
+filtered_data <- filtered_data %>%
+  filter(str_starts(event_id_cnty, "USA"))
+
+# Classify issues based on assoc_actor_1 with additional keywords
+filtered_data <- filtered_data %>%
+  mutate(issue = case_when(
+    str_detect(assoc_actor_1, "Eviction|Rent|Rents|rent") ~ "Eviction moratorium",
+    str_detect(assoc_actor_1, "Health Worker") ~ "Health Workers",
+    str_detect(assoc_actor_1, "Teacher|Student") ~ "Reopening of Schools",
+    TRUE ~ "Other"
+  ))
+
+# Aggregate events by state
+state_event_counts <- filtered_data %>%
+  group_by(admin1) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# USA state map data
+usa_map <- map_data("state")
+
+# Merge state event counts with state map data
+state_event_counts <- state_event_counts %>%
+  mutate(region = tolower(admin1))
+
+usa_map <- usa_map %>%
+  left_join(state_event_counts, by = "region")
+
+# Create spatial data
+spatial_data <- st_as_sf(filtered_data, coords = c("longitude", "latitude"), crs = 4326)
+
+# Summarize the number of events by location and issue
+number_data <- spatial_data %>%
+  group_by(location, issue) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# Reorder the levels of the 'issue' factor so that "Other" is at the bottom
+number_data$issue <- factor(number_data$issue, levels = c("Eviction moratorium", "Health Workers", "Reopening of Schools", "Other"))
+
+# Separate data for "Other" and other issues
+other_data <- number_data %>% filter(issue == "Other")
+non_other_data <- number_data %>% filter(issue != "Other")
+
+# Plot the map
+final_plot <- ggplot() +
+  geom_polygon(data = usa_map, aes(x = long, y = lat, group = group, fill = number_of_events), color = "black") +
+  geom_sf(data = other_data, aes(size = number_of_events, color = issue), alpha = 0.8, show.legend = "point") +
+  geom_sf(data = non_other_data, aes(size = number_of_events, color = issue), alpha = 0.8, show.legend = "point") +
+  scale_size(range = c(1, 8), guide = "none") +  # Disable legend for size
+  scale_color_manual(values = c("Eviction moratorium" = "darkblue", "Health Workers" = "cyan", "Reopening of Schools" = "coral", "Other" = "steelblue4")) +
+  scale_fill_gradient(name = "Number of Events", low = "white", high = "red") +
+  coord_sf(xlim = c(-125, -66), ylim = c(24, 50)) +  # Adjust the coordinates to focus on the USA
+  theme_minimal() +
+  labs(title = "USA Demonstrations Related to the COVID-19 Pandemic",
+       subtitle = "24 May - 22 August 2020",
+       color = "Issue") +
+  theme(legend.position = "right")
+
+print(final_plot)
+
+# Save the plot
+ggsave("USA_Demonstrations_Map_May_August_2020_with_Heatmap.png", plot = final_plot, width = 12, height = 8, units = "in", dpi = 300)
+
+
+```
+
+
+```{r}
+
+
+library(ggplot2)
+library(sf)
+library(dplyr)
+library(rnaturalearth)
+library(rnaturalearthhires)
+library(grid)  # For creating insets
+
+# Read the data
+data <- read.csv("coronavirus_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+filtered_data <- data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Filter data where event_id_cnty starts with "USA"
+filtered_data <- filtered_data %>%
+  filter(str_starts(event_id_cnty, "USA"))
+
+# Classify issues based on assoc_actor_1 with additional keywords
+filtered_data <- filtered_data %>%
+  mutate(issue = case_when(
+    str_detect(assoc_actor_1, "Eviction|Rent|Rents|rent") ~ "Eviction moratorium",
+    str_detect(assoc_actor_1, "Health Worker") ~ "Health Workers",
+    str_detect(assoc_actor_1, "Teacher|Student") ~ "Reopening of Schools",
+    TRUE ~ "Other"
+  ))
+
+# Aggregate events by state
+state_event_counts <- filtered_data %>%
+  group_by(admin1) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# USA state map data
+usa_map <- map_data("state")
+
+# Merge state event counts with state map data
+state_event_counts <- state_event_counts %>%
+  mutate(region = tolower(admin1))
+
+usa_map <- usa_map %>%
+  left_join(state_event_counts, by = "region")
+
+# Create spatial data
+spatial_data <- st_as_sf(filtered_data, coords = c("longitude", "latitude"), crs = 4326)
+
+# Summarize the number of events by location and issue
+number_data <- spatial_data %>%
+  group_by(location, issue) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# World map data for context
+world_map <- ne_countries(scale = "medium", returnclass = "sf")
+
+
+
+# Plot the main map
+plot_main <- ggplot() +
+  geom_sf(data = world_map, fill = "lightgray", color = "black") +
+  geom_polygon(data = usa_map, aes(x = long, y = lat, group = group, fill = number_of_events), color = "black") +
+  geom_sf(data = number_data, aes(size = number_of_events, color = issue), alpha = 0.8, show.legend = "point") +
+  scale_size(range = c(1, 8)) +
+  scale_color_manual(values = c("Eviction moratorium" = "blue", "Health Workers" = "lightblue", "Reopening of Schools" = "coral", "Other" = "steelblue4")) +
+  scale_fill_gradient(name = "Number of Events", low = "white", high = "red") +
+  theme_minimal() +
+  labs(title = "USA Demonstrations Related to the COVID-19 Pandemic",
+       subtitle = "24 May - 22 August 2020",
+       color = "Issue",
+       size = "Number of Events") +
+  theme(legend.position = "right")
+
+
+print(final_plot)
+
+# Save the plot
+ggsave("USA_Demonstrations_Map_May_August_2020_with_Alaska_Hawaii.png", plot = final_plot, width = 12, height = 8, units = "in", dpi = 300)
+
+
+
+
+
+```
+
+```{r}
+library(ggplot2)
+library(sf)
+library(dplyr)
+
+# Read the data
+data <- read.csv("coronavirus_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+filtered_data <- data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Filter data where event_id_cnty starts with "USA"
+filtered_data <- filtered_data %>%
+  filter(str_starts(event_id_cnty, "USA"))
+
+# Classify issues based on assoc_actor_1 with additional keywords
+filtered_data <- filtered_data %>%
+  mutate(issue = case_when(
+    str_detect(assoc_actor_1, "Eviction|Rent|Rents|rent") ~ "Eviction moratorium",
+    str_detect(assoc_actor_1, "Health Worker") ~ "Health Workers",
+    str_detect(assoc_actor_1, "Teacher|Student") ~ "Reopening of Schools",
+    TRUE ~ "Other"
+  ))
+
+# Aggregate events by state
+state_event_counts <- filtered_data %>%
+  group_by(admin1) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# USA state map data
+usa_map <- st_as_sf(map("usa", plot = FALSE))
+
+# Merge state event counts with state map data
+state_event_counts <- state_event_counts %>%
+  mutate(region = tolower(admin1))
+
+usa_map <- usa_map %>%
+  left_join(state_event_counts, by = c("NAME" = "state"))
+
+# Plot the main map
+plot_main <- ggplot() +
+  geom_sf(data = usa_map, aes(fill = number_of_events), color = "black") +
+  geom_sf(data = filtered_data, aes(size = number_of_events, color = issue), alpha = 0.8, show.legend = "point") +
+  scale_size(range = c(1, 8)) +
+  scale_color_manual(values = c("Eviction moratorium" = "darkblue", "Health Workers" = "cyan", "Reopening of Schools" = "coral", "Other" = "steelblue4")) +
+  coord_sf(crs = st_crs(usa_map)) +  # Coordinate reference system for the USA map
+  scale_fill_gradient(name = "Number of Events", low = "white", high = "red") +
+  theme_minimal() +
+  labs(title = "USA Demonstrations Related to the COVID-19 Pandemic",
+       subtitle = "24 May - 22 August 2020",
+       color = "Issue",
+       size = "Number of Events") +
+  theme(legend.position = "right")
+
+print(plot_main)
+
+# Save the plot
+ggsave("USA_Demonstrations_Map_May_August_2020_mainland_only.png", plot = plot_main, width = 12, height = 8, units = "in", dpi = 300)
+
+```
+
+
+```{r}
+library(ggplot2)
+library(sf)
+library(dplyr)
+library(stringr)
+library(maps)
+library(rnaturalearth)
+library(rnaturalearthdata)
+
+# Read the data USA_Canada_2020_2024_May03.csv  coronavirus_May03.csv
+data <- read.csv("USA_Canada_2020_2024_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+filtered_data <- data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Filter data where event_id_cnty starts with "USA"
+filtered_data <- filtered_data %>%
+  filter(str_starts(event_id_cnty, "USA"))
+
+# Classify issues based on assoc_actor_1 with additional keywords
+filtered_data <- filtered_data %>%
+  mutate(issue = case_when(
+    str_detect(assoc_actor_1, "Eviction|Rent|Rents|rent") ~ "Eviction moratorium",
+    str_detect(assoc_actor_1, "Health Worker") ~ "Health Workers",
+    str_detect(assoc_actor_1, "Teacher|Student") ~ "Reopening of Schools",
+    TRUE ~ "Other"
+  ))
+
+# Aggregate events by state
+state_event_counts <- filtered_data %>%
+  group_by(admin1) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# USA state map data
+usa_map <- map_data("state")
+
+# Merge state event counts with state map data
+state_event_counts <- state_event_counts %>%
+  mutate(region = tolower(admin1))
+
+usa_map <- usa_map %>%
+  left_join(state_event_counts, by = "region")
+
+# Create spatial data
+spatial_data <- st_as_sf(filtered_data, coords = c("longitude", "latitude"), crs = 4326)
+
+# Summarize the number of events by location and issue
+number_data <- spatial_data %>%
+  group_by(location, issue) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# Reorder the levels of the 'issue' factor so that "Other" is at the bottom
+number_data$issue <- factor(number_data$issue, levels = c("Eviction moratorium", "Health Workers", "Reopening of Schools", "Other"))
+
+# Plot the map
+final_plot <- ggplot() +
+  geom_polygon(data = usa_map, aes(x = long, y = lat, group = group, fill = number_of_events), color = "black") +
+  geom_sf(data = number_data, aes(size = number_of_events, color = issue), alpha = 0.8, show.legend = "point") +
+  scale_size(range = c(1, 8)) +
+  scale_color_manual(values = c("Eviction moratorium" = "blue", "Health Workers" = "lightblue", "Reopening of Schools" = "coral", "Other" = "steelblue4")) +
+  scale_fill_gradient(name = "Number of Events", low = "white", high = "red") +
+  coord_sf(xlim = c(-125, -66), ylim = c(24, 50)) +  # Adjust the coordinates to focus on the USA
+  theme_minimal() +
+  labs(title = "USA Demonstrations Related to the COVID-19 Pandemic",
+       subtitle = "24 May - 22 August 2020",
+       color = "Issue",
+       size = "Number of Events") +
+  theme(legend.position = "right")
+
+print(final_plot)
+
+# Save the plot
+ggsave("USA_Demonstrations_Map_May_August_2020.png", plot = final_plot, width = 12, height = 8, units = "in", dpi = 300)
+
+print(plot)
+```
+
+
+
+```{r}
+
+
+library(ggplot2)
+library(sf)
+library(dplyr)
+library(stringr)
+library(usmap)
+library(rnaturalearth)
+library(rnaturalearthdata)
+
+# Read the data  USA_Canada_2020_2024_May03.csv   coronavirus_May03.csv
+data <- read.csv("USA_Canada_2020_2024_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+filtered_data <- data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Filter data where event_id_cnty starts with "USA"
+filtered_data <- filtered_data %>%
+  filter(str_starts(event_id_cnty, "USA"))
+
+# Classify issues based on assoc_actor_1
+filtered_data <- filtered_data %>%
+  mutate(issue = case_when(
+    str_detect(assoc_actor_1, "Eviction|Rent|Rents|rent") ~ "Eviction moratorium",
+    str_detect(assoc_actor_1, "Health Worker") ~ "Health Workers",
+    str_detect(assoc_actor_1, "Teacher|Student") ~ "Reopening of Schools",
+    TRUE ~ "Other"
+  ))
+
+# Transform latitude and longitude coordinates
+transformed_data <- usmap_transform(filtered_data, input_names = c("longitude", "latitude"))
+
+# Create spatial data
+spatial_data <- st_as_sf(transformed_data, coords = c("longitude", "latitude"), crs = 4326)
+
+# Summarize the number of events by location and issue
+number_data <- spatial_data %>%
+  group_by(location, issue) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+alaska_data <- filtered_data %>%
+  filter(admin1 == "Alaska")
+
+# Plot Alaska
+plot <- plot_usmap(data = alaska_data, values = "region", labels = TRUE) +
+  geom_sf(data = number_data, aes(size = number_of_events, color = issue), alpha = 0.8, show.legend = "point") +
+  scale_size(range = c(0.5, 4)) +
+  scale_color_manual(values = c("Eviction moratorium" = "blue", "Health Workers" = "lightblue", "Reopening of Schools" = "coral", "Other" = "steelblue4")) +
+  labs(title = "USA Demonstrations Related to the COVID-19 Pandemic",
+       subtitle = "24 May - 22 August 2020",
+       color = "Issue",
+       size = "Number of Events") +
+  theme_minimal() +
+  theme(legend.position = "right")
+
+
+
+# Save the plot with specified dimensions
+ggsave("Alaska_trial.png", plot = plot, width = 12, height = 8, units = "in", dpi = 300)
+
+print(plot)
+
+```
+
+
+
+
+```{r}
+
+library(ggplot2)
+library(sf)
+library(dplyr)
+library(rnaturalearth)
+library(rnaturalearthhires)
+library(grid)  # For creating insets
+
+# Read the data
+data <- read.csv("coronavirus_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+filtered_data <- data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Filter data where event_id_cnty starts with "USA"
+filtered_data <- filtered_data %>%
+  filter(str_starts(event_id_cnty, "USA"))
+
+# Classify issues based on assoc_actor_1 with additional keywords
+filtered_data <- filtered_data %>%
+  mutate(issue = case_when(
+    str_detect(assoc_actor_1, "Eviction|Rent|Rents|rent") ~ "Eviction moratorium",
+    str_detect(assoc_actor_1, "Health Worker") ~ "Health Workers",
+    str_detect(assoc_actor_1, "Teacher|Student") ~ "Reopening of Schools",
+    TRUE ~ "Other"
+  ))
+
+# Aggregate events by state
+state_event_counts <- filtered_data %>%
+  group_by(admin1) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# USA state map data
+usa_map <- ne_states(country = "united states of america", returnclass = "sf") %>%
+  st_transform(crs = 4326) # Ensure same CRS
+
+# Merge state event counts with state map data
+usa_map <- left_join(usa_map, state_event_counts, by = c("name" = "admin1"))
+
+# Create spatial data
+spatial_data <- st_as_sf(filtered_data, coords = c("longitude", "latitude"), crs = 4326)
+
+# Summarize the number of events by location and issue
+number_data <- spatial_data %>%
+  group_by(location, issue) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# World map data for context
+world_map <- ne_countries(scale = "medium", returnclass = "sf") %>%
+  filter(admin == "United States of America")
+
+# Create dummy data for Alaska and Hawaii
+alaska_dummy <- data.frame(region = "alaska", number_of_events = 0)
+hawaii_dummy <- data.frame(region = "hawaii", number_of_events = 0)
+
+# Merge dummy data with state map data
+alaska_map <- left_join(ne_states(country = "united states of america", returnclass = "sf") %>%
+                          filter(name == "Alaska"), alaska_dummy, by = c("name" = "region"))
+hawaii_map <- left_join(ne_states(country = "united states of america", returnclass = "sf") %>%
+                          filter(name == "Hawaii"), hawaii_dummy, by = c("name" = "region"))
+
+# Plot the main map
+plot_main <- ggplot() +
+  geom_sf(data = world_map, fill = "lightgray", color = "black") +
+  geom_sf(data = usa_map, aes(fill = number_of_events), color = "black") +
+  scale_fill_gradient(name = "Number of Events", low = "white", high = "red") +
+  geom_sf(data = number_data, aes(size = number_of_events, color = issue), alpha = 0.8, show.legend = "point") +
+  scale_size(range = c(1, 8)) +
+  scale_color_manual(values = c("Eviction moratorium" = "blue", "Health Workers" = "cyan", "Reopening of Schools" = "coral", "Other" = "steelblue4")) +
+  labs(title = "USA Demonstrations Related to the COVID-19 Pandemic",
+       subtitle = "24 May - 22 August 2020",
+       color = "Issue",
+       size = "Number of Events") +
+  theme_minimal() +
+  theme(legend.position = "right")
+
+# Plot Alaska inset
+plot_alaska <- ggplot() +
+  geom_sf(data = alaska_map, aes(fill = number_of_events), color = "black") +
+  scale_fill_gradient(name = "Number of Events", low = "white", high = "red") +
+  theme_void()
+
+# Plot Hawaii inset
+plot_hawaii <- ggplot() +
+  geom_sf(data = hawaii_map, aes(fill = number_of_events), color = "black") +
+  scale_fill_gradient(name = "Number of Events", low = "white", high = "red") +
+  theme_void()
+
+# Create the final plot with insets
+final_plot <- plot_main +
+  annotation_custom(grob = ggplotGrob(plot_alaska), xmin = -180, xmax = -130, ymin = 50, ymax = 75) +
+  annotation_custom(grob = ggplotGrob(plot_hawaii), xmin = -180, xmax = -130, ymin = 20, ymax = 50)
+
+print(final_plot)
+
+# Save the plot
+ggsave("USA_Demonstrations_Map_May_August_2020_with_Alaska_Hawaii.png", plot = final_plot, width = 12, height = 8, units = "in", dpi = 300)
+
+
+```
+
+
+
+
+
+```{r}
+
+
+# Load required libraries
+library(ggplot2)
+library(sf)
+library(dplyr)
+library(stringr)
+library(rnaturalearth)
+library(rnaturalearthdata)
+
+# Read the data
+data <- read.csv("coronavirus_May03.csv")
+
+# Define the date range
+start_date <- as.Date("2020-05-24")
+end_date <- as.Date("2020-08-22")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for the specified date range
+filtered_data <- data %>%
+  filter(event_date >= start_date & event_date <= end_date)
+
+# Filter data for BLM events by searching in the entire dataset
+blm_data <- filtered_data %>%
+  filter(rowSums(sapply(filtered_data, function(x) grepl("BLM|Black Lives Matter|Police Violence|BLM: Black Lives Matter, blm|black lives matter", as.character(x), ignore.case = TRUE))) > 0)
+
+# Categorize events based on sub_event_type
+blm_data <- blm_data %>%
+  mutate(event_category = case_when(
+    sub_event_type %in% c("Peaceful protest", "Protest with intervention") ~ "Peaceful protesters or unarmed civilians",
+    sub_event_type %in% c("Violence against civilians", "Violent demonstration") ~ "Violent Demonstrators",
+    TRUE ~ "Other"
+  ))
+
+# Convert BLM data to spatial data
+blm_spatial_data <- st_as_sf(blm_data, coords = c("longitude", "latitude"), crs = 4326)
+
+# Summarize the number of BLM events by location and event category
+blm_number_data <- blm_spatial_data %>% 
+  group_by(location, event_type, event_category) %>% 
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# Read world map data
+world_map <- ne_countries(scale = "medium", returnclass = "sf")
+
+# Define the plot with world map data
+plot <- ggplot() +
+  geom_sf(data = world_map, fill = "lightgray", color = "black") +  # World map as background
+  geom_sf(data = blm_number_data, aes(size = number_of_events, color = event_category), alpha = 0.8, show.legend = "point") +
+  scale_size(range = c(2, 16)) +
+  scale_color_manual(values = c("Peaceful protesters or unarmed civilians" = "blue", "Violent Demonstrators" = "red", "Other" = "gray")) +
+  labs(title = "Demonstrations Associated with Black Lives Matter (BLM)",
+       subtitle = "24 May - 22 August 2020",
+       color = "Event Category",
+       size = "Number of Events") +
+  theme_minimal() +
+  theme(legend.position = "right")
+
+print(plot)
+
+# Save the plot with specified dimensions
+ggsave("BLM_Events_World_Map_Category.png", plot = plot, width = 16, height = 12, units = "in", dpi = 300)
+
+```
+
+```{r}
+
+library(dplyr)
+library(ggplot2)
+library(maps)
+
+
+data$event_date <- as.Date(data$event_date, format = "%Y-%m-%d")
+
+start_date <- as.Date("2020-05-24")
+end_date <- as.Date("2020-08-22")
+
+filtered_data <- data %>%
+  filter(event_date >= start_date & event_date <= end_date)
+
+spatial_data <- st_as_sf(filtered_data, coords = c("longitude", "latitude"), crs = 4326)
+
+
+
+number_data <- spatial_data %>% 
+  group_by(location, event_type) %>% 
+  summarise(number_of_events = n(), .groups = 'drop')
+
+
+world_map_data <- map_data("world")
+
+blm_data <- filtered_data %>%
+  filter(assoc_actor_1=="BLM: Black Lives Matter")
+
+blm_spatial_data <- st_as_sf(blm_data, coords = c("longitude", "latitude"), crs = 4326)
+
+blm_number_data <- blm_spatial_data %>% 
+  group_by(location, event_type) %>% 
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# Define colors based on event_type
+event_type_colors <- c("Peaceful protest" = "steelblue4",
+                       "Protest with intervention" = "steelblue4",
+                       "Violence against civilians" = "coral",
+                       "Violent demonstration" = "coral",
+                       "Other" = "gray")
+
+plot <- ggplot() +
+  geom_polygon(data = world_map_data, aes(x = long, y = lat, group = group), fill = "gray", color = "black") +
+  geom_path(data = world_map_data, aes(x = long, y = lat, group = group), color = "black", size = 0.3) +  # Adds state borders
+  geom_sf(data = blm_number_data, aes(size = number_of_events, color = event_type), alpha = 0.8, show.legend = "point") +
+  geom_text(data = world_map_data, aes(x = long, y = lat, label = region), check_overlap = TRUE, size = 3) +
+  scale_size(range = c(1, 8)) +
+  scale_color_manual(values = event_type_colors) +  # Use defined colors
+  theme_minimal() +
+  labs(title = "Demonstrations Associated with Black Lives Matter (BLM) by Demonstration Type",
+       subtitle = "24 May - 22 August 2020",
+       color = "Event Type",
+       size = "Number of Events") +
+  theme(legend.position = "right")
+
+print(plot)
+
+# Save the plot with specified dimensions
+ggsave("BLM_Events_Map_with_State_Names.png", plot = plot, width = 16, height = 12, units = "in", dpi = 300)
+
+```
+
+```{r}
+
+
+plot <- ggplot() +
+  geom_polygon(data = world_map_data, aes(x = long, y = lat, group = group), fill = "gray", color = "black") +
+  geom_path(data = world_map_data, aes(x = long, y = lat, group = group), color = "black", size = 0.3) +  # Adds state borders
+  geom_sf(data = blm_number_data, aes(size = number_of_events, color = event_type), alpha = 0.8, show.legend = "point") +
+  geom_text(data = world_map_data, aes(x = long, y = lat, label = region), check_overlap = TRUE, size = 3) +
+  scale_size(range = c(1, 8)) +
+  scale_color_manual(values = c("steelblue4", "coral")) +
+  theme_minimal() +
+  labs(title = "Demonstrations Associated with Black Lives Matter (BLM) by Demonstration Type",
+       subtitle = "24 May - 22 August 2020",
+       color = "Event Type",
+       size = "Number of Events") +
+  theme(legend.position = "right")
+
+print(plot)
+
+# Save the plot with specified dimensions
+ggsave("BLM_Events_Map_with_State_Names.png", plot = plot, width = 16, height = 12, units = "in", dpi = 300)
+
+```
+
+```{r}
+
+library(ggplot2)
+library(sf)
+library(dplyr)
+library(stringr)
+library(maps)
+library(rnaturalearth)
+library(rnaturalearthdata)
+library(grid)  # For creating insets
+
+# Read the data
+data <- read.csv("USA_Canada_2020_2024_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+filtered_data <- data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Filter data where event_id_cnty starts with "USA"
+filtered_data <- filtered_data %>%
+  filter(str_starts(event_id_cnty, "USA"))
+
+# Classify issues based on assoc_actor_1 with additional keywords
+filtered_data <- filtered_data %>%
+  mutate(issue = case_when(
+    str_detect(assoc_actor_1, "BLM|black lives matter") & str_detect(assoc_actor_2, "journalist|journalist") ~ "BLM",
+
+  ))
+
+# Aggregate events by state
+state_event_counts <- filtered_data %>%
+  group_by(admin1) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# USA state map data
+usa_map <- map_data("state")
+
+# Merge state event counts with state map data
+state_event_counts <- state_event_counts %>%
+  mutate(region = tolower(admin1))
+
+usa_map <- usa_map %>%
+  left_join(state_event_counts, by = "region")
+
+# Create spatial data
+spatial_data <- st_as_sf(filtered_data, coords = c("longitude", "latitude"), crs = 4326)
+
+# Summarize the number of events by location and issue
+number_data <- spatial_data %>%
+  group_by(location, issue) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# World map data for context
+world_map <- ne_countries(scale = "medium", returnclass = "sf")
+
+
+# Plot the main map
+plot_main <- ggplot() +
+  geom_sf(data = world_map, fill = "lightgray", color = "black") +
+  geom_polygon(data = usa_map, aes(x = long, y = lat, group = group, fill = number_of_events), color = "black") +
+  geom_sf(data = number_data, aes(size = number_of_events, color = issue), alpha = 0.8, show.legend = "point") +
+  scale_size(range = c(1, 8)) +
+  scale_color_manual(values = c("BLM" = "blue")) +
+  scale_fill_gradient(name = "Number of Events", low = "white", high = "red") +
+  coord_sf(xlim = c(-130, -60), ylim = c(20, 60)) +  # Adjust the coordinates to focus on the USA and nearby countries
+  theme_minimal() +
+  labs(title = "USA Demonstrations Related to the COVID-19 Pandemic",
+       subtitle = "24 May - 22 August 2020",
+       color = "Issue",
+       size = "Number of Events") +
+  theme(legend.position = "right")
+
+# Add insets to the main plot
+final_plot <- plot_main +
+  annotation_custom(grob = ggplotGrob(inset_alaska), xmin = -120, xmax = -70, ymin = 25, ymax = 50) +
+  annotation_custom(grob = ggplotGrob(inset_hawaii), xmin = -110, xmax = -80, ymin = 15, ymax = 25)
+
+print(final_plot)
+
+# Save the plot
+ggsave("BLM_Journalist.png", plot = final_plot, width = 12, height = 8, units = "in", dpi = 300)
+
+
+```
+
+
+
+
+```{r}
+
+library(ggplot2)
+library(sf)
+library(dplyr)
+library(stringr)
+library(rnaturalearth)
+library(rnaturalearthdata)
+library(grid)  
+
+data <- read.csv("USA_Canada_2020_2024_May03.csv")
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+filtered_data <- data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Filter data where event_id_cnty starts with "USA"
+filtered_data <- filtered_data %>%
+  filter(str_starts(event_id_cnty, "USA"))
+
+filtered_data <- filtered_data %>%
+  filter(str_starts(disorder_type, "Demonstrations"))
+
+# Classify issues based on assoc_actor_1 with additional keywords
+filtered_data <- filtered_data %>%
+  mutate(issue = case_when(
+    str_detect(assoc_actor_1, "BLM|black lives matter") & str_detect(assoc_actor_1, "journalist|Journalist") ~ "BLM",
+    TRUE ~ "Other"
+  ))
+
+# Aggregate events by state
+state_event_counts <- filtered_data %>%
+  group_by(admin1) %>%
+  summarise(number_of_events = sum(issue == "BLM"), .groups = 'drop')  # Count only BLM Journalist events
+
+# USA state map data
+usa_map <- map_data("state")
+
+# Merge state event counts with state map data
+state_event_counts <- state_event_counts %>%
+  mutate(region = tolower(admin1))
+
+usa_map <- usa_map %>%
+  left_join(state_event_counts, by = "region")
+
+# World map data for context
+world_map <- ne_countries(scale = "medium", returnclass = "sf")
+
+# Plot the main map
+plot_main <- ggplot() +
+  geom_sf(data = world_map, fill = "lightgray", color = "black") +
+  geom_polygon(data = usa_map, aes(x = long, y = lat, group = group, fill = number_of_events), color = "black") +
+  scale_fill_gradient(name = "Number of Events", low = "white", high = "red") +
+  coord_sf(xlim = c(-130, -60), ylim = c(20, 60)) +  # Adjust the coordinates to focus on the USA and nearby countries
+  theme_minimal() +
+  labs(title = "BLM Demonstrations Targeting Journalists in the USA",
+       subtitle = "May 24 - August 22, 2020",
+       fill = "Number of Events")
+
+print(plot_main)
+
+# Save the plot
+ggsave("BLM_Journalist_Heatmap.png", plot = plot_main, width = 8, height = 6, units = "in", dpi = 300)
+
+
+```
+
+```{r}
+library(ggplot2)
+library(sf)
+library(dplyr)
+library(stringr)
+library(usmap)
+library(rnaturalearth)
+library(rnaturalearthdata)
+library(grid)
+
+# Read the data
+data <- read.csv("USA_Canada_2020_2024_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+filtered_data <- data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Filter data where event_id_cnty starts with "USA"
+filtered_data <- filtered_data %>%
+  filter(str_starts(event_id_cnty, "USA"))
+
+# Filter data for Demonstrations
+filtered_data <- filtered_data %>%
+  filter(str_starts(disorder_type, "Demonstrations"))
+
+# Classify issues based on assoc_actor_1 with additional keywords
+filtered_data <- filtered_data %>%
+  mutate(issue = case_when(
+    str_detect(assoc_actor_1, "BLM|black lives matter") & str_detect(assoc_actor_1, "journalist|Journalist") ~ "BLM",
+    TRUE ~ "Other"
+  ))
+
+# Transform latitude and longitude coordinates
+transformed_data <- usmap_transform(filtered_data, input_names = c("longitude", "latitude"))
+
+# Create spatial data
+spatial_data <- st_as_sf(transformed_data, coords = c("longitude", "latitude"), crs = 4326)
+
+# Aggregate events by state
+state_event_counts <- spatial_data %>%
+  group_by(admin1) %>%
+  summarise(number_of_events = sum(issue == "BLM"), .groups = 'drop')  # Count only BLM Journalist events
+
+# USA state map data
+usa_map <- map_data("state")
+
+# Filter out lakes from the USA map data
+usa_map <- usa_map %>%
+  filter(!region %in% c("lakes", "lake"))  # Exclude lakes
+
+# Merge state event counts with state map data
+state_event_counts <- state_event_counts %>%
+  mutate(region = tolower(admin1))
+
+usa_map <- usa_map %>%
+  left_join(state_event_counts, by = "region")
+
+# World map data for context
+world_map <- ne_countries(scale = "medium", returnclass = "sf")
+
+# Filter the world map to include only the USA
+usa_only_map <- world_map %>%
+  filter(admin == "United States of America")
+
+# Plot the main map with adjusted zoom
+plot_main <- ggplot() +
+  geom_sf(data = usa_only_map, fill = "lightgray", color = "black") +
+  geom_polygon(data = usa_map, aes(x = long, y = lat, group = group, fill = number_of_events), color = "black") +
+  scale_fill_gradient(name = "Number of Events", low = "white", high = "red") +
+  coord_sf(xlim = c(-125, -66), ylim = c(24, 50)) +  # Adjust the coordinates to focus on the continental USA
+  theme_minimal() +
+  labs(title = "BLM Demonstrations Targeting Journalists in the USA",
+       subtitle = "May 24 - August 22, 2020",
+       fill = "Number of Events")
+
+# Save the plot
+ggsave("BLM_Journalist_Heatmap.png", plot = plot_main, width = 12, height = 8, units = "in", dpi = 300)
+
+print(plot_main)
+
+
+
+
+
+```
+
+```{r}
+# Load required libraries
+library(ggplot2)
+library(dplyr)
+
+# Read the data
+data <- read.csv("coronavirus_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events associated with Black Lives Matter (BLM)
+blm_data <- data %>%
+  filter(grepl("Black Lives Matter|BLM", assoc_actor_1, ignore.case = TRUE))
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+blm_data <- blm_data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Count the number of BLM events by date
+blm_event_counts <- blm_data %>%
+  group_by(event_date) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# Plot the spike graph with a line connecting the dots
+spike_plot <- ggplot(blm_event_counts, aes(x = event_date, y = number_of_events)) +
+  geom_segment(aes(x = event_date, xend = event_date, y = 0, yend = number_of_events), color = "blue") +
+  geom_point(size = 2, color = "blue") +
+  geom_line(color = "blue") +
+  labs(title = "BLM Demonstrations Related to the COVID-19 Pandemic",
+       subtitle = "24 May - 22 August 2020",
+       x = "Date",
+       y = "Number of Events") +
+  theme_minimal()
+
+print(spike_plot)
+
+# Save the plot
+ggsave("BLM_Demonstrations_Spike_Plot_with_Line_May_August_2020.png", plot = spike_plot, width = 12, height = 8, units = "in", dpi = 300)
+
+```
+
+```{r}
+library(ggplot2)
+library(dplyr)
+
+# Read the data
+data <- read.csv("coronavirus_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events associated with Black Lives Matter (BLM)
+blm_data <- data %>%
+  filter(grepl("Black Lives Matter|BLM", assoc_actor_1, ignore.case = TRUE))
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+blm_data <- blm_data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Count the number of BLM events by date
+blm_event_counts <- blm_data %>%
+  group_by(event_date) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# Plot the spike graph with a line connecting the dots and fill the area under the line
+spike_plot <- ggplot(blm_event_counts, aes(x = event_date, y = number_of_events)) +
+  geom_area(fill = "blue", alpha = 0.2) +  # Fill area under the line
+  geom_segment(aes(x = event_date, xend = event_date, y = 0, yend = number_of_events), color = "blue") +
+  geom_point(size = 2, color = "blue") +
+  geom_line(color = "blue") +
+  labs(title = "BLM Demonstrations Related to the COVID-19 Pandemic",
+       subtitle = "24 May - 22 August 2020",
+       x = "Date",
+       y = "Number of Events") +
+  theme_minimal()
+
+print(spike_plot)
+
+# Save the plot
+ggsave("BLM_Demonstrations_Spike_Plot_with_Line_May_August_2020.png", plot = spike_plot, width = 12, height = 8, units = "in", dpi = 300)
+
+
+```
+
+```{r}
+
+library(ggplot2)
+library(dplyr)
+
+# Read the data
+data <- read.csv("USA_Canada_2020_2024_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events associated with Black Lives Matter (BLM)
+protests_data <- data %>%
+  filter(grepl("Protests", event_type, ignore.case = TRUE))
+
+riots_data <- data %>%
+  filter(grepl("Riots", event_type, ignore.case = TRUE))
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+protests_data <- protests_data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+riots_data <- riots_data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Count the number of BLM events by date for protests and riots
+protests_event_counts <- protests_data %>%
+  group_by(event_date) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+riots_event_counts <- riots_data %>%
+  group_by(event_date) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# Plot the spike graph with a line connecting the dots and fill the area under the line
+spike_plot <- ggplot() +
+  geom_area(data = protests_event_counts, aes(x = event_date, y = number_of_events), fill = "blue", alpha = 0.2) +  # Fill area for protests
+  geom_area(data = riots_event_counts, aes(x = event_date, y = number_of_events), fill = "orange", alpha = 0.4) +  # Fill area for riots
+  labs(title = "Demonstration Types",
+       subtitle = "24 May - 22 August 2020",
+       x = "Date",
+       y = "Number of Events") +
+  theme_minimal()
+
+print(spike_plot)
+
+# Save the plot
+ggsave("BLM_Demonstrations_Spike_Plot_with_Line_May_August_2020.png", plot = spike_plot, width = 12, height = 8, units = "in", dpi = 300)
+
+
+
+
+```
+```{r}
+library(ggplot2)
+library(dplyr)
+
+# Read the data
+data <- read.csv("USA_Canada_2020_2024_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events associated with Black Lives Matter (BLM)
+blm_data <- data %>%
+  filter(grepl("Black Lives Matter|BLM", assoc_actor_1, ignore.case = TRUE) & country == "United States")
+
+# Further filter for Protests and Riots events
+protests_data <- blm_data %>%
+  filter(grepl("Protests", event_type, ignore.case = TRUE))
+
+riots_data <- blm_data %>%
+  filter(grepl("Riots", event_type, ignore.case = TRUE))
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+protests_data <- protests_data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+riots_data <- riots_data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Count the number of BLM events by date for protests and riots
+protests_event_counts <- protests_data %>%
+  group_by(event_date) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+riots_event_counts <- riots_data %>%
+  group_by(event_date) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# Plot the spike graph with a line connecting the dots and fill the area under the line
+spike_plot <- ggplot() +
+  geom_area(data = protests_event_counts, aes(x = event_date, y = number_of_events), fill = "blue", alpha = 0.2) +  # Fill area for protests
+  geom_area(data = riots_event_counts, aes(x = event_date, y = number_of_events), fill = "orange", alpha = 0.4) +  # Fill area for riots
+  labs(title = "BLM Demonstration Types",
+       subtitle = "24 May - 22 August 2020",
+       x = "Date",
+       y = "Number of Events") +
+  theme_minimal()
+
+print(spike_plot)
+
+# Save the plot
+ggsave("BLM_Demonstrations_Spike_Plot_with_Line_May_August_2020.png", plot = spike_plot, width = 12, height = 8, units = "in", dpi = 300)
+
+
+```
+
+```{r}
+library(ggplot2)
+library(dplyr)
+
+# Read the data
+data <- read.csv("USA_Canada_2020_2024_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events associated with Black Lives Matter (BLM)
+blm_data <- data %>%
+  filter(grepl("Black Lives Matter|BLM", assoc_actor_1, ignore.case = TRUE) & 
+           country == "United States" & admin1 == "New York")
+
+# Further filter for Protests and Riots events
+protests_data <- blm_data %>%
+  filter(grepl("Protests", event_type, ignore.case = TRUE))
+
+riots_data <- blm_data %>%
+  filter(grepl("Riots", event_type, ignore.case = TRUE))
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+protests_data <- protests_data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+riots_data <- riots_data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Count the number of BLM events by date for protests and riots
+protests_event_counts <- protests_data %>%
+  group_by(event_date) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+riots_event_counts <- riots_data %>%
+  group_by(event_date) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# Plot the spike graph with a line connecting the dots and fill the area under the line
+spike_plot <- ggplot() +
+  geom_area(data = protests_event_counts, aes(x = event_date, y = number_of_events), fill = "blue", alpha = 0.2) +  # Fill area for protests
+  geom_area(data = riots_event_counts, aes(x = event_date, y = number_of_events), fill = "orange", alpha = 0.4) +  # Fill area for riots
+  labs(title = "Number of Demonstrations Associated with Black Lives Matter(BLM) by Demonstration Types in New York",
+       subtitle = "24 May - 22 August 2020",
+       x = "Date",
+       y = "Number of Events") +
+  theme_minimal()
+
+print(spike_plot)
+
+# Save the plot
+ggsave("BLM_Demonstrations_Spike_Plot_with_Line_May_August_2020.png", plot = spike_plot, width = 12, height = 8, units = "in", dpi = 300)
+
+```
+
+```{r}
+
+library(ggplot2)
+library(dplyr)
+
+# Read the data
+data <- read.csv("USA_Canada_2020_2024_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events associated with Black Lives Matter (BLM)
+blm_data <- data %>%
+  filter(grepl("Black Lives Matter|BLM", assoc_actor_1, ignore.case = TRUE) & 
+           country == "United States")
+
+# Further filter for Protests and Riots events
+protests_data <- blm_data %>%
+  filter(grepl("Protests", event_type, ignore.case = TRUE))
+
+riots_data <- blm_data %>%
+  filter(grepl("Riots", event_type, ignore.case = TRUE))
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+protests_data <- protests_data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+riots_data <- riots_data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Count the number of BLM events by date for protests and riots
+protests_event_counts <- protests_data %>%
+  group_by(event_date) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+riots_event_counts <- riots_data %>%
+  group_by(event_date) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# Combine the data into one dataframe
+combined_data <- rbind(
+  protests_event_counts %>% mutate(event_type = "Protests"),
+  riots_event_counts %>% mutate(event_type = "Riots")
+)
+
+# Plot the spike graph with a line connecting the dots and fill the area under the line
+spike_plot <- ggplot(combined_data, aes(x = event_date, y = number_of_events, fill = event_type, color = event_type)) +
+  geom_line(size = 1) +
+  geom_ribbon(aes(ymin = 0, ymax = number_of_events), alpha = 0.3) +
+  scale_fill_manual(values = c("Protests" = "blue", "Riots" = "orange")) +
+  scale_color_manual(values = c("Protests" = "blue", "Riots" = "orange")) +
+  labs(title = "Number of Demonstrations Associated with Black Lives Matter (BLM) by Demonstration Types in USA",
+       subtitle = "24 May - 22 August 2020",
+       x = "Date",
+       y = "Number of Events",
+       fill = "Event Type",
+       color = "Event Type") +
+  theme_minimal() +
+  theme(legend.position = "right")
+
+print(spike_plot)
+
+
+library(ggplot2)
+library(dplyr)
+
+# Read the data
+data <- read.csv("USA_Canada_2020_2024_May03.csv")
+
+# Convert event_date to Date format
+data$event_date <- as.Date(data$event_date)
+
+# Filter data for events associated with Black Lives Matter (BLM)
+blm_data <- data %>%
+  filter(grepl("Black Lives Matter|BLM", assoc_actor_1, ignore.case = TRUE) & 
+           country == "United States")
+
+# Further filter for Protests and Riots events
+protests_data <- blm_data %>%
+  filter(grepl("Protests", event_type, ignore.case = TRUE))
+
+riots_data <- blm_data %>%
+  filter(grepl("Riots", event_type, ignore.case = TRUE))
+
+# Filter data for events between 24 May 2020 and 22 August 2020
+protests_data <- protests_data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+riots_data <- riots_data %>%
+  filter(event_date >= as.Date("2020-05-24") & event_date <= as.Date("2020-08-22"))
+
+# Count the number of BLM events by date for protests and riots
+protests_event_counts <- protests_data %>%
+  group_by(event_date) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+riots_event_counts <- riots_data %>%
+  group_by(event_date) %>%
+  summarise(number_of_events = n(), .groups = 'drop')
+
+# Combine the data into one dataframe
+combined_data <- rbind(
+  protests_event_counts %>% mutate(event_type = "Protests"),
+  riots_event_counts %>% mutate(event_type = "Riots")
+)
+
+# Plot the spike graph with a line connecting the dots and fill the area under the line
+spike_plot <- ggplot(combined_data, aes(x = event_date, y = number_of_events, fill = event_type, color = event_type)) +
+  geom_line(size = 1) +
+  geom_ribbon(aes(ymin = 0, ymax = number_of_events), alpha = 0.3) +
+  scale_fill_manual(values = c("Protests" = "blue", "Riots" = "orange")) +
+  scale_color_manual(values = c("Protests" = "blue", "Riots" = "orange")) +
+  labs(title = "Number of Demonstrations Associated with Black Lives Matter (BLM) by Demonstration Types in USA",
+       subtitle = "24 May - 22 August 2020",
+       x = "Date",
+       y = "Number of Events",
+       fill = "Event Type",
+       color = "Event Type") +
+  theme_minimal() +
+  theme(legend.position = "right")
+
+print(spike_plot)
+
+ggsave("National_BLM_Demonstrations_Spike_Plot_with_Line_May_August_2020.png", plot = spike_plot, width = 12, height = 8, units = "in", dpi = 300)
+
+
+```
+
